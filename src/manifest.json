@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "갈림길 되감기 지도 (dev)",
+  "name": "갈림길 되감기 지도",
   "version": "0.1.1",
   "description": "제타에서 재생성하며 버린 답을 모아 두고, 그 답으로 새 방을 열어 이어 가는 확장",
   "minimum_chrome_version": "120",
