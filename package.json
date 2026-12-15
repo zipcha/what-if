@@ -1,0 +1,19 @@
+{
+  "name": "zeta-branch-map",
+  "private": true,
+  "version": "0.1.1",
+  "description": "제타에서 재생성하며 버린 답을 모아 두고, 그 답으로 새 방을 열어 이어 가는 크롬 확장",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.3.9",
+    "esbuild": "^0.28.2",
+    "jsdom": "^31.0.1",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

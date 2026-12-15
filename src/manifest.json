@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "갈림길 되감기 지도 (dev)",
+  "version": "0.1.1",
+  "description": "제타에서 재생성하며 버린 답을 모아 두고, 그 답으로 새 방을 열어 이어 가는 확장",
+  "minimum_chrome_version": "120",
+  "host_permissions": ["https://zeta-ai.io/*", "https://frame.pingpong.ai/*"],
+  "permissions": ["storage", "sidePanel"],
+  "action": { "default_title": "버린 답 보기" },
+  "side_panel": { "default_path": "panel.html" },
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    { "matches": ["https://zeta-ai.io/*"], "js": ["top.js"], "run_at": "document_idle" },
+    {
+      "matches": ["https://frame.pingpong.ai/*"],
+      "js": ["frame.js"],
+      "all_frames": true,
+      "run_at": "document_idle"
+    }
+  ]
+}

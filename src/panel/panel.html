@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <title>버린 답</title>
+    <style>
+      :root { color-scheme: dark; }
+      * { box-sizing: border-box; }
+      body { margin: 0; padding: 16px; background: #151515; color: #f2f2f2; font: 14px/1.55 system-ui, "Malgun Gothic", sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
+      h1 { margin: 0 0 4px; font-size: 16px; }
+      .hint { margin: 0 0 16px; color: #a3a3a3; }
+      #status { margin: 0 0 16px; padding: 10px 12px; border-radius: 8px; background: #2a2440; }
+      #status.error { background: #4a2328; }
+      #status:empty { display: none; }
+      .turn { margin: 0 0 24px; }
+      .user { margin: 0 0 8px; color: #b9a6ff; font-weight: 600; }
+      .answer { margin: 0 0 8px; padding: 10px 12px; border: 1px solid #333; border-radius: 8px; background: #1e1e1e; }
+      .answer.current { border-color: #6a3dff; }
+      .badge { display: block; margin-bottom: 4px; color: #b9a6ff; font-size: 12px; }
+      summary { cursor: pointer; list-style: none; white-space: pre-wrap; }
+      summary::-webkit-details-marker { display: none; }
+      details:not([open]) summary { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; white-space: normal; }
+      em { color: #a3a3a3; }
+      .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+      .actions:not(:empty) { margin-top: 10px; }
+      button { padding: 7px 12px; border: 0; border-radius: 8px; background: #6a3dff; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+      button:disabled { opacity: 0.45; cursor: default; }
+      :focus-visible { outline: 2px solid #b9a6ff; outline-offset: 2px; }
+    </style>
+  </head>
+  <body>
+    <h1>버린 답</h1>
+    <p class="hint" id="hint"></p>
+    <p id="status" role="status"></p>
+    <main id="turns"></main>
+    <script src="panel.js"></script>
+  </body>
+</html>
