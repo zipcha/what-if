@@ -47,4 +47,4 @@ npm run build
 | `src/panel/` | 버린 답 목록 |
 | `src/shared/zeta-map.ts` | 제타 선택자와 문구. 제타 화면이 바뀌면 여기부터 봅니다 |
 
-제타 구조와 설계 근거는 [docs/spike.md](docs/spike.md)에 있습니다.
+왜 이렇게 만들었는지는 [docs/decisions.md](docs/decisions.md)에, 제타 구조를 확인한 실험은 [docs/spike.md](docs/spike.md)에 있습니다.
