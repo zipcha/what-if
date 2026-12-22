@@ -1,8 +1,9 @@
-// 사이드 패널: 지금 보고 있는 방에서 버린 답을 보여 주고, 고른 답으로 이어 가게 한다.
+// 사이드 패널: 지금 이야기의 지도를 보여 주고, 고른 길로 들어가게 한다.
 import type { Continue, Result } from '../shared/protocol';
-import type { Candidate, Room, Turn } from '../shared/types';
+import { type Branch, buildMap, countUnvisited, currentPath, type Spot } from '../shared/tree';
+import type { Room } from '../shared/types';
 import { roomOfUrl } from '../shared/zeta-url';
-import { renderTurns, turnsWithDiscarded } from './view';
+import { renderMap } from './view';
 
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
 
@@ -30,6 +31,10 @@ const REASONS: Record<string, string> = {
 let tabId: number | null = null;
 let roomId: string | null = null;
 let busy = false;
+/** 펼쳐 둔 길. 지도를 다시 그려도 접히지 않게 기억한다 */
+let open: string | null = null;
+/** 마지막으로 그린 방. 방이 바뀌었을 때만 '지금 여기'로 내려간다 */
+let shownRoom: string | null = null;
 
 function status(text: string, error = false): void {
   $('status').textContent = text;
@@ -45,28 +50,43 @@ async function render(): Promise<void> {
 
   tabId = tab?.id ?? null;
   roomId = roomOfUrl(tab?.url);
-  const room = rooms.find((r) => r.id === roomId);
+  const map = roomId ? buildMap(roomId, rooms) : [];
+  const path = currentPath(map);
+  const unvisited = countUnvisited(path);
 
-  if (!roomId) $('hint').textContent = '제타 대화방을 열면 버린 답이 여기에 모여요.';
-  else if (room && turnsWithDiscarded(room).length > 0)
-    $('hint').textContent = '글을 누르면 전체가 펼쳐져요. 이어 가면 새 방이 열리고, 지금 대화는 제타의 "이어하기"에 보관돼요.';
-  else $('hint').textContent = '아직 버린 답이 없어요. 답을 재생성하면 자동으로 저장돼요.';
+  if (!roomId) $('hint').textContent = '제타 대화방을 열면 이야기의 지도가 그려져요.';
+  else if (unvisited > 0) $('hint').textContent = `안 가 본 길이 ${unvisited}개 있어요.`;
+  else if (path.some((s) => s.branches.length > 1)) $('hint').textContent = '여기까지의 길은 모두 가 봤어요.';
+  else $('hint').textContent = '아직 갈림길이 없어요. 답을 재생성하면 길이 갈라져요.';
 
-  $('turns').replaceChildren(
-    ...(room ? renderTurns(room, rooms, { busy, onContinue: (t, c) => void continueWith(t, c) }) : []),
+  const focused = (document.activeElement as HTMLElement | null)?.dataset.key;
+  $('map').replaceChildren(
+    ...renderMap(map, { busy, open, onToggle: toggle, onGo: (spot, branch) => void goTo(spot, branch) }),
   );
+  if (focused) [...document.querySelectorAll<HTMLElement>('[data-key]')].find((e) => e.dataset.key === focused)?.focus();
+  if (roomId !== shownRoom && path.length > 0) {
+    shownRoom = roomId;
+    document.querySelector('.now')?.scrollIntoView({ block: 'end' });
+  }
 }
 
-async function continueWith(turn: Turn, candidate: Candidate): Promise<void> {
+function toggle(key: string): void {
+  open = open === key ? null : key;
+  void render();
+}
+
+async function goTo(spot: Spot, branch: Branch): Promise<void> {
   if (busy || tabId === null || roomId === null) return;
   busy = true;
-  const request: Continue = { type: 'zbm:continue', tabId, roomId, turnId: turn.id, candidateId: candidate.id };
-  status('새 방을 만들고 있어요. 끝날 때까지 제타 화면을 누르지 말아 주세요.');
+  const request: Continue = { type: 'zbm:continue', tabId, roomId, turnId: spot.id, candidateId: branch.candidate.id };
+  status('그 갈림길로 돌아가고 있어요. 끝날 때까지 제타 화면을 누르지 말아 주세요.');
   await render();
   const result = (await chrome.runtime.sendMessage(request).catch(() => undefined)) as Result | undefined;
   busy = false;
-  if (result?.ok) status('새 방이 열렸어요. 고른 답에서 이어서 대화하면 돼요.');
-  else status(REASONS[result?.reason ?? ''] ?? `중간에 멈췄어요. 새 방이 생겼는지 확인해 주세요.`, true);
+  if (result?.ok) {
+    open = null;
+    status('새로운 길에 들어왔어요. 여기서부터 이야기가 달라져요. 하던 대화는 제타의 "이어하기"에 보관됐어요.');
+  } else status(REASONS[result?.reason ?? ''] ?? `중간에 멈췄어요. 새 방이 생겼는지 확인해 주세요.`, true);
   await render();
 }
 

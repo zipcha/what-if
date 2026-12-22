@@ -1,6 +1,6 @@
 // chrome.storage.local 읽고 쓰기. 쓰기는 한 줄로 세워서 서로 덮어쓰지 않게 한다.
 import { migrateRooms } from '../shared/migrate';
-import type { Room } from '../shared/types';
+import type { Candidate, Room } from '../shared/types';
 
 const PREFIX = 'room:';
 const VERSION_KEY = 'version';
@@ -10,6 +10,17 @@ export async function getRoom(id: string): Promise<Room> {
   const key = PREFIX + id;
   const saved = (await chrome.storage.local.get(key))[key] as Room | undefined;
   return saved ?? { id, turns: [] };
+}
+
+/** 어느 방에서든 같은 자리의 그 답을 찾는다. id를 글에서 만들어서 id가 같으면 글도 같다 */
+export async function findCandidate(turnId: string, candidateId: string): Promise<Candidate | undefined> {
+  const all = await chrome.storage.local.get(null);
+  return Object.keys(all)
+    .filter((key) => key.startsWith(PREFIX))
+    .flatMap((key) => (all[key] as Room).turns)
+    .filter((turn) => turn.id === turnId)
+    .flatMap((turn) => turn.candidates)
+    .find((candidate) => candidate.id === candidateId);
 }
 
 let queue: Promise<unknown> = Promise.resolve();

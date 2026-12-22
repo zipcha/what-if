@@ -1,8 +1,8 @@
 {
   "name": "zeta-branch-map",
   "private": true,
-  "version": "0.1.1",
-  "description": "제타에서 재생성하며 버린 답을 모아 두고, 그 답으로 새 방을 열어 이어 가는 크롬 확장",
+  "version": "0.2.0",
+  "description": "내 제타 이야기의 갈림길을 지도로 보고, 안 가 본 길로 들어가 이어서 플레이하는 크롬 확장",
   "type": "module",
   "scripts": {
     "build": "node build.mjs",

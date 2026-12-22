@@ -2,7 +2,7 @@
 <html lang="ko">
   <head>
     <meta charset="utf-8" />
-    <title>버린 답</title>
+    <title>내 이야기 지도</title>
     <style>
       :root { color-scheme: dark; }
       * { box-sizing: border-box; }
@@ -12,27 +12,43 @@
       #status { margin: 0 0 16px; padding: 10px 12px; border-radius: 8px; background: #2a2440; }
       #status.error { background: #4a2328; }
       #status:empty { display: none; }
-      .turn { margin: 0 0 24px; }
-      .user { margin: 0 0 8px; color: #b9a6ff; font-weight: 600; }
-      .answer { margin: 0 0 8px; padding: 10px 12px; border: 1px solid #333; border-radius: 8px; background: #1e1e1e; }
-      .answer.current { border-color: #6a3dff; }
-      .badge { display: block; margin-bottom: 4px; color: #b9a6ff; font-size: 12px; }
-      summary { cursor: pointer; list-style: none; white-space: pre-wrap; }
-      summary::-webkit-details-marker { display: none; }
-      details:not([open]) summary { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; white-space: normal; }
+      p { margin: 0; }
+      button { font: inherit; cursor: pointer; }
       em { color: #a3a3a3; }
-      .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-      .actions:not(:empty) { margin-top: 10px; }
-      button { padding: 7px 12px; border: 0; border-radius: 8px; background: #6a3dff; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
-      button:disabled { opacity: 0.45; cursor: default; }
+      /* 왼쪽 세로줄이 지나온 길이고, 갈림길은 오른쪽으로 뻗는다 */
+      #map { margin: 0; padding: 0; list-style: none; }
+      #map li { position: relative; padding: 0 0 20px 24px; border-left: 2px solid #6a3dff; margin-left: 6px; }
+      #map li:last-child { border-color: transparent; }
+      #map li::before { content: ""; position: absolute; left: -7px; top: 5px; width: 12px; height: 12px; border-radius: 50%; background: #6a3dff; }
+      #map li.straight { color: #a3a3a3; font-size: 12px; }
+      #map li.straight::before { left: -4px; top: 7px; width: 6px; height: 6px; }
+      #map li.now::before { background: #fff; box-shadow: 0 0 0 4px #6a3dff; }
+      .badge { color: #b9a6ff; font-size: 12px; font-weight: 600; }
+      .user { font-weight: 600; }
+      .taken { color: #a3a3a3; }
+      .user, .taken, .peek { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 1; }
+      .branch { position: relative; margin-top: 10px; border: 1px solid #3a3a3a; border-radius: 8px; background: #1e1e1e; }
+      .branch::before { content: ""; position: absolute; left: -25px; top: 20px; width: 24px; border-top: 2px solid #3a3a3a; }
+      .branch.unvisited { border: 1px dashed #ffd166; }
+      .branch.unvisited::before { border-top: 2px dashed #ffd166; }
+      .head { display: block; width: 100%; padding: 9px 12px; border: 0; border-radius: 8px; background: none; color: inherit; text-align: left; }
+      .head:hover { background: #292929; }
+      .state { display: block; color: #a3a3a3; font-size: 12px; font-weight: 600; }
+      .unvisited .state { color: #ffd166; }
+      .head[aria-expanded="true"] .peek { display: none; }
+      .full { padding: 0 12px 12px; white-space: pre-wrap; }
+      .go { display: block; width: calc(100% - 24px); margin: 0 12px 12px; padding: 9px 12px; border: 0; border-radius: 8px; background: #6a3dff; color: #fff; font-weight: 600; }
+      .visited .go { background: #3a3a3a; }
+      .go:disabled { opacity: 0.45; cursor: default; }
+      .note { padding: 0 12px 12px; color: #a3a3a3; font-size: 12px; }
       :focus-visible { outline: 2px solid #b9a6ff; outline-offset: 2px; }
     </style>
   </head>
   <body>
-    <h1>버린 답</h1>
+    <h1>내 이야기 지도</h1>
     <p class="hint" id="hint"></p>
     <p id="status" role="status"></p>
-    <main id="turns"></main>
+    <main><ol id="map"></ol></main>
     <script src="panel.js"></script>
   </body>
 </html>

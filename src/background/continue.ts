@@ -3,7 +3,7 @@ import type { ConfirmFork, Continue, Result, ToFrame } from '../shared/protocol'
 import { inherit } from '../shared/room';
 import { sleep, waitFor } from '../shared/wait';
 import { roomOfUrl } from '../shared/zeta-url';
-import { getRoom, updateRoom } from './store';
+import { findCandidate, getRoom, updateRoom } from './store';
 
 const fail = (reason: string): Result => ({ ok: false, reason });
 
@@ -33,7 +33,8 @@ export async function continueFrom(req: Continue): Promise<Result> {
 async function run({ tabId, roomId, turnId, candidateId }: Continue): Promise<Result> {
   const parent = await getRoom(roomId);
   const turn = parent.turns.find((t) => t.id === turnId);
-  const candidate = turn?.candidates.find((c) => c.id === candidateId);
+  // 지도에는 갈라진 다른 방에서만 나온 답도 보인다. 이 방에 없으면 다른 방에서 찾는다
+  const candidate = turn?.candidates.find((c) => c.id === candidateId) ?? (await findCandidate(turnId, candidateId));
   if (!turn || !candidate) return fail('turn-not-found');
   if ((await currentRoom(tabId)) !== roomId) return fail('room-changed');
 
