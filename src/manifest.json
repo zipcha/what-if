@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "갈림길 되감기 지도",
+  "name": "갈림길 이야기 지도",
   "version": "0.2.0",
   "description": "내 제타 이야기의 갈림길을 지도로 보고, 안 가 본 길로 들어가 이어서 플레이하는 확장",
   "minimum_chrome_version": "120",
