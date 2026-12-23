@@ -1,21 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { candidateId, inherit, mergeObservation } from './room';
-import { buildMap, countUnvisited, currentPath, depthOf, livePath } from './tree';
+import { candidateId, inherit, livePath, mergeObservation, textKey } from './room';
+import { buildMap, countUnvisited, currentPath, depthOf } from './tree';
 import type { Room } from './types';
 
-/** 칸 번호, 내 메시지, 답들, 고른 답, 본 시각 */
-type Seen = [index: number, user: string, raws: string[], selected: number, at: number];
+/** 바로 앞의 답, 내 메시지, 답들, 고른 답 */
+type Seen = [before: string, user: string, raws: string[], selected: number];
 const play = (room: Room, ...seen: Seen[]): Room =>
   seen.reduce(
-    (r, [index, userText, raws, selected, at]) =>
-      mergeObservation(r, { turnId: `${index}|${userText}`, index, userText, raws, selected }, at),
+    (r, [before, userText, raws, selected]) => mergeObservation(r, { before: textKey(before), userText, raws, selected }, 1),
     room,
   );
-const fork = (id: string, parent: Room, turnId: string, raw: string): Room =>
-  inherit({ id, turns: [] }, parent, { roomId: parent.id, turnId, candidateId: candidateId(raw) });
+const none = (id: string): Room => ({ id, turns: [], path: [] });
+/** 첫 갈림길에서 raw로 갈라진 방 */
+const fork = (id: string, parent: Room, raw: string): Room =>
+  play(inherit(none(id), parent, { roomId: parent.id, turnId: parent.path[0], candidateId: candidateId(raw) }), ['인트로', 'a', [raw], 0]);
 
-const root = play({ id: 'r1', turns: [] }, [2, 'a', ['가', '나', '다'], 0, 1], [4, 'b', ['라'], 0, 2], [6, 'c', ['마', '바'], 1, 3]);
-const child = play(fork('r2', root, '2|a', '나'), [2, 'a', ['나'], 0, 4], [4, 'b', ['사'], 0, 5]);
+const root = play(none('r1'), ['인트로', 'a', ['가', '나', '다'], 0], ['가', 'b', ['라'], 0], ['라', 'c', ['마', '바'], 1]);
+const child = play(fork('r2', root, '나'), ['나', 'b', ['사'], 0]);
 
 const states = (path: ReturnType<typeof currentPath>) =>
   path.map((s) => s.branches.map((b) => `${b.candidate.raw}:${b.state}`).join(' '));
@@ -33,24 +34,28 @@ describe('buildMap', () => {
     expect(depthOf(path[0].branches[0])).toBe(2);
   });
 
-  it('이름이 같은 자리라도 다른 길 위에 있으면 섞지 않는다', () => {
-    // 4|b는 두 방에 다 있지만 앞에서 고른 답이 다르다
+  it('같은 말을 했어도 앞에서 고른 답이 다르면 섞지 않는다', () => {
     const path = currentPath(buildMap('r1', [root, child]));
     expect(states(path)[1]).toBe('라:here');
   });
 
   it('갈라진 방에서 또 갈라져도 한 지도에 모인다', () => {
-    const third = play(fork('r3', child, '2|a', '다'), [2, 'a', ['다'], 0, 6]);
+    const third = fork('r3', child, '다');
     const path = currentPath(buildMap('r3', [root, child, third]));
     expect(states(path)).toEqual(['가:visited 나:visited 다:here']);
     expect(countUnvisited(path)).toBe(0);
   });
 
   it('같은 답에서 다른 말을 했으면 이어지는 자리를 따로 둔다', () => {
-    const again = play(fork('r4', root, '2|a', '가'), [2, 'a', ['가'], 0, 7], [4, 'z', ['하'], 0, 8]);
+    const again = play(fork('r4', root, '가'), ['가', 'z', ['하'], 0]);
     const [first] = buildMap('r4', [root, again]);
     expect(first.branches[0].next.map((s) => [s.userText, s.onPath])).toEqual([['z', true], ['b', false]]);
     expect(currentPath(buildMap('r4', [root, again])).map((s) => s.userText)).toEqual(['a', 'z']);
+  });
+
+  it('같은 답 뒤에서 같은 말을 했으면 다른 방에서 나온 답도 한 자리에 모은다', () => {
+    const again = play(fork('r5', root, '가'), ['가', 'b', ['하'], 0]);
+    expect(states(currentPath(buildMap('r5', [root, again])))[1]).toBe('하:here 라:visited');
   });
 
   it('부모 방의 기록이 없거나 서로 물려 있어도 멈추지 않는다', () => {
@@ -60,7 +65,7 @@ describe('buildMap', () => {
   });
 
   it('관계없는 방은 넣지 않고, 기록이 없는 방은 빈 지도다', () => {
-    const stranger = play({ id: 'q', turns: [] }, [2, 'a', ['나'], 0, 1]);
+    const stranger = play(none('q'), ['인트로', 'a', ['나'], 0]);
     expect(states(currentPath(buildMap('r1', [root, stranger])))[0]).toContain('나:unvisited');
     expect(buildMap('없음', [root])).toEqual([]);
   });
@@ -68,8 +73,17 @@ describe('buildMap', () => {
 
 describe('livePath', () => {
   it('지우고 다시 쓴 자리의 옛 대화는 뺀다', () => {
-    const rewound = play(root, [4, 'new', ['아'], 0, 9]);
+    const rewound = play(root, ['가', 'new', ['아'], 0]);
     expect(livePath(rewound).map((t) => t.userText)).toEqual(['a', 'new']);
+    expect(rewound.turns).toHaveLength(4); // 저장은 남는다
+  });
+
+  it('뒤 대화를 지우고 앞자리로 돌아오면 그 뒤를 뺀다', () => {
+    expect(livePath(play(root, ['인트로', 'a', ['가'], 0])).map((t) => t.userText)).toEqual(['a']);
+  });
+
+  it('못 본 턴이 사이에 있으면 끝에 잇는다', () => {
+    expect(livePath(play(root, ['못 본 답', 'z', ['자'], 0])).map((t) => t.userText)).toEqual(['a', 'b', 'c', 'z']);
   });
 
   it('갈라진 방이 물려받은 길은 그대로 둔다', () => {

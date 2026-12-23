@@ -15,7 +15,6 @@ const REASONS: Record<string, string> = {
   'not-connected': `제타 화면과 연결되지 않았어요. ${RETRY}`,
   'room-changed': '그사이 다른 방으로 옮겨졌어요. 원래 방에서 다시 눌러 주세요.',
   'turn-not-found': '이 방에서 그 대화를 찾지 못해서 새 방을 만들지 않았어요.',
-  'turn-changed': '그 자리의 대화가 바뀌어서 새 방을 만들지 않았어요.',
   'menu-not-found': `제타의 "여기서부터 새로하기" 메뉴를 찾지 못했어요. ${RETRY}`,
   'confirm-not-found': '제타의 "새로하기" 확인 창을 찾지 못했어요. 창이 떠 있다면 "취소"를 눌러 주세요.',
   'fork-refused':

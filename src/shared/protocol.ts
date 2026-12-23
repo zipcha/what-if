@@ -11,9 +11,10 @@ export type Observed = { type: 'zbm:observed'; roomId: string; observation: Obse
 export type Continue = { type: 'zbm:continue'; tabId: number; roomId: string; turnId: string; candidateId: string };
 
 /** background → frame. roomId가 다르면 frame은 대답하지 않는다 (옮기기 전 방의 iframe이 받을 수 있다) */
-export type OpenFork = { type: 'zbm:frame:open-fork'; roomId: string; turnId: string; index: number };
-export type Replace = { type: 'zbm:frame:replace'; roomId: string; index: number; raw: string };
-export type Verify = { type: 'zbm:frame:verify'; roomId: string; index: number; raw: string };
+export type OpenFork = { type: 'zbm:frame:open-fork'; roomId: string; userText: string; before?: string; raw: string };
+/** from = 갈라진 자리에서 원래 골랐던 답, raw = 새로 넣을 답 */
+export type Replace = { type: 'zbm:frame:replace'; roomId: string; from: string; raw: string };
+export type Verify = { type: 'zbm:frame:verify'; roomId: string; raw: string };
 
 /** background → top */
 export type ConfirmFork = { type: 'zbm:top:confirm-fork' };

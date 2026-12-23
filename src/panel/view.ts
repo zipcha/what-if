@@ -28,15 +28,15 @@ export function renderMap(map: Spot[], actions: Actions): HTMLElement[] {
       return;
     }
     flush();
-    items.push(renderSpot(spot, now, actions));
+    items.push(renderSpot(spot, i === 0, now, actions));
   });
   return items;
 }
 
-function renderSpot(spot: Spot, now: boolean, actions: Actions): HTMLElement {
+function renderSpot(spot: Spot, first: boolean, now: boolean, actions: Actions): HTMLElement {
   const item = el('li', now ? 'spot now' : 'spot');
   if (now) item.append(el('span', 'badge', '지금 여기'));
-  item.append(el('p', 'user', plain(spot.userText) || '이야기의 시작'));
+  item.append(el('p', 'user', plain(spot.userText) || (first ? '이야기의 시작' : '이어진 이야기')));
   const here = spot.branches.find((b) => b.state === 'here');
   if (here) item.append(el('p', 'taken', textOf(here)));
   const others = spot.branches.filter((b) => b.state !== 'here');

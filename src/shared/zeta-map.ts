@@ -3,6 +3,8 @@
 export const SEL = {
   log: '[role="log"]',
   row: '[data-key]:not([data-key="first-guide"])',
+  /** 대화 맨 위의 안내 행 */
+  guide: '[data-key="first-guide"]',
   userBubble: '.bg-bubble-user',
   /** 후보 하나. 맨 끝 칸은 후보가 아니라 로딩 칸이다 */
   slide: '.swiper-slide',
