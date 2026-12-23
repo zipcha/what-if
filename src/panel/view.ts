@@ -111,15 +111,30 @@ function labelOf(dot: Dot): string {
   return dot.depth > 0 ? `가 본 길 · ${dot.depth}턴 더 감` : '가 본 길';
 }
 
-/** 점을 구분할 한 줄. 지도와 화면 읽기 프로그램에 쓴다. 캐릭터의 첫 대사를 고르고, 대사가 없으면 묘사를 쓴다 */
+/** 지도의 좁은 자리에 보이는 글자 수. 여기까지 같으면 같은 줄로 본다 */
+const SEEN = 8;
+
+/**
+ * 점을 구분할 한 줄. 지도와 화면 읽기 프로그램에 쓴다.
+ * 재생성한 답은 같은 대사로 시작하는 일이 많아서, 옆의 답에 없는 첫 대사를 고른다. 대사가 모두 같으면 묘사에서 찾는다.
+ */
 function lineOf(dot: Dot): string {
-  const said = toPieces(dot.branch.candidate.raw)
-    .filter((piece) => !piece.action)
+  const beside = (dot.parent ? dot.parent.branch.next : [dot.spot])
+    .flatMap((s) => s.branches)
+    .filter((b) => b !== dot.branch)
+    .flatMap((b) => [...linesOf(b.candidate.raw, false), ...linesOf(b.candidate.raw, true)]);
+  const taken = new Set(beside.map((line) => line.slice(0, SEEN)));
+  const lines = [...linesOf(dot.branch.candidate.raw, false), ...linesOf(dot.branch.candidate.raw, true)];
+  return lines.find((line) => !taken.has(line.slice(0, SEEN))) ?? lines[0] ?? plain(dot.branch.candidate.raw);
+}
+
+/** 답의 대사(action=false)나 묘사(true)를 줄로 나눈다. 문장 부호뿐인 줄은 뺀다 */
+const linesOf = (raw: string, action: boolean): string[] =>
+  toPieces(raw)
+    .filter((piece) => piece.action === action)
     .flatMap((piece) => piece.text.split('\n'))
     .map((line) => line.trim())
-    .find((line) => /[\p{L}\p{N}]/u.test(line));
-  return said ?? plain(dot.branch.candidate.raw);
-}
+    .filter((line) => /[\p{L}\p{N}]/u.test(line));
 
 /** 한 줄로 보여 줄 글. 묘사 표시(*)와 이름표를 뺀다 */
 const plain = (raw: string) =>

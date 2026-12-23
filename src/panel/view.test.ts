@@ -35,6 +35,17 @@ it('갈라지는 자리의 점에만 캐릭터의 대사를 적는다', () => {
   expect(lines).toEqual(['가', undefined, '대사', '마', '나', '<b>라</b>']);
 });
 
+it('옆의 답과 첫 대사가 같으면 서로 다른 줄을 적는다', () => {
+  const linesOf = (...raws: string[]) => {
+    const room = see(empty('s'), '말', raws, START);
+    const graph = renderGraph(layoutMap(buildMap('s', [room])), { shown: null, onHover: vi.fn(), onPick: vi.fn() });
+    return [...graph.querySelectorAll('.line')].map((e) => e.textContent);
+  };
+  expect(linesOf('*웃었다*\n\n……하인?\n\n들어와.', '*웃었다*\n\n……하인?\n\n돌아가.')).toEqual(['들어와.', '돌아가.']);
+  expect(linesOf('*웃었다*\n\n하인?', '*울었다*\n\n하인?')).toEqual(['웃었다', '울었다']);
+  expect(linesOf('하인?', '하인?\n\n들어와.')).toEqual(['하인?', '들어와.']);
+});
+
 it('안 가 본 길의 카드에서 그 답으로 가고, 새 방을 만드는 중에는 누를 수 없다', () => {
   const onGo = vi.fn();
   const raw = first.candidates[2].raw;
