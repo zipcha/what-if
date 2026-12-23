@@ -7,8 +7,8 @@
 집 컴퓨터에 저장소가 없으면 먼저 받는다. `dist/`는 저장소에 없어서 빌드해야 한다.
 
 ```bash
-git clone https://github.com/zipcha/zeta-branch-map.git   # 이미 있으면 git pull
-cd zeta-branch-map
+git clone https://github.com/zipcha/what-if.git   # 이미 있으면 git pull
+cd what-if   # 전에 받아 둔 폴더는 zeta-branch-map
 npm install
 npm run build
 ```
