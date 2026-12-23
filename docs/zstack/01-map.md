@@ -12,11 +12,11 @@
 
 ## 2. 구현
 
-파일: `src/shared/tree.ts`, `src/panel/view.ts`, `src/panel/index.ts`, `src/background/store.ts`의 `findCandidate`
+파일: `src/shared/tree.ts`, `src/panel/layout.ts`, `src/panel/view.ts`, `src/panel/index.ts`, `src/background/store.ts`의 `findCandidate`
 
 ## 3. 자동 검증
 
-- `tree.test.ts` 12개, `view.test.ts` 4개
+- `tree.test.ts` 12개, `layout.test.ts` 3개, `view.test.ts` 4개
 - 예시 데이터로 지도 화면을 찍어 눈으로 확인
 - 실제 제타의 짧은 방에서 "이 길로 가기" 3번 (2026-12-23). 내 메시지가 두 번 나오는 버그를 찾아 고쳤다 (D15)
 - 칸 번호가 다시 매겨지는 가짜 긴 방에서 자리 찾기 (D16)
@@ -39,6 +39,6 @@
 
 ### 직접 수정
 
-- 과제: 안 가 본 길이 하나도 없는 갈림길에 "모두 가 봄" 표시 넣기
+- 과제: 카드에 몇 번째 턴인지 표시하기 (0.3.0에서 화면이 바뀌어 과제도 바꿨다)
 - 내가 한 변경:
 - 막힌 곳과 배운 것:
