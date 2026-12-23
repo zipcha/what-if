@@ -10,7 +10,7 @@ export type BranchState = 'here' | 'visited' | 'unvisited';
 export type Branch = { candidate: Candidate; state: BranchState; next: Spot[] };
 
 /** 답이 달린 자리 하나 */
-export type Spot = Pick<Turn, 'id' | 'userText'> & {
+export type Spot = Pick<Turn, 'id' | 'userText' | 'before'> & {
   /** 지금 방에 있는 자리인가. 여기에서만 바로 갈라져 나갈 수 있다 (spike 3-10) */
   onPath: boolean;
   branches: Branch[];
@@ -47,7 +47,7 @@ export function buildMap(currentId: string, allRooms: Room[]): Spot[] {
     for (const turn of livePath(room)) {
       let spot = level.find((s) => s.id === turn.id || s.userText === turn.userText);
       if (!spot) {
-        spot = { id: turn.id, userText: turn.userText, onPath: here, branches: [] };
+        spot = { id: turn.id, userText: turn.userText, before: turn.before, onPath: here, branches: [] };
         level.push(spot);
       }
       for (const candidate of turn.candidates) {

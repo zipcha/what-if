@@ -4,51 +4,65 @@
     <meta charset="utf-8" />
     <title>내 이야기 지도</title>
     <style>
-      :root { color-scheme: dark; }
-      * { box-sizing: border-box; }
-      body { margin: 0; padding: 16px; background: #151515; color: #f2f2f2; font: 14px/1.55 system-ui, "Malgun Gothic", sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
-      h1 { margin: 0 0 4px; font-size: 16px; }
-      .hint { margin: 0 0 16px; color: #a3a3a3; }
-      #status { margin: 0 0 16px; padding: 10px 12px; border-radius: 8px; background: #2a2440; }
+      :root { color-scheme: dark; --bg: #131217; --text: #f4f2f8; --dim: #a19cad; --old: #3d8bff; --road: #7c5cff; --new: #ffd166; }
+      *, ::before, ::after { box-sizing: border-box; }
+      body { margin: 0; padding: 20px 16px 32px; background: var(--bg); color: var(--text); font: 14px/1.55 system-ui, "Malgun Gothic", sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
+      h1 { margin: 0; font-size: 18px; line-height: 1.4; }
+      .hint { margin: 2px 0 20px; color: var(--dim); }
+      #status { margin: 0 0 20px; padding: 10px 12px; border-radius: 8px; background: #2a2440; }
       #status.error { background: #4a2328; }
       #status:empty { display: none; }
       p { margin: 0; }
       button { font: inherit; cursor: pointer; }
-      em { color: #a3a3a3; }
-      /* 왼쪽 세로줄이 지나온 길이고, 갈림길은 오른쪽으로 뻗는다 */
-      #map { margin: 0; padding: 0; list-style: none; }
-      #map li { position: relative; padding: 0 0 20px 24px; border-left: 2px solid #6a3dff; margin-left: 6px; }
-      #map li:last-child { border-color: transparent; }
-      #map li::before { content: ""; position: absolute; left: -7px; top: 5px; width: 12px; height: 12px; border-radius: 50%; background: #6a3dff; }
-      #map li.straight { color: #a3a3a3; font-size: 12px; }
-      #map li.straight::before { left: -4px; top: 7px; width: 6px; height: 6px; }
-      #map li.now::before { background: #fff; box-shadow: 0 0 0 4px #6a3dff; }
-      .badge { color: #b9a6ff; font-size: 12px; font-weight: 600; }
-      .user { font-weight: 600; }
-      .taken { color: #a3a3a3; }
-      .user, .taken, .peek { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 1; }
-      .branch { position: relative; margin-top: 10px; border: 1px solid #3a3a3a; border-radius: 8px; background: #1e1e1e; }
-      .branch::before { content: ""; position: absolute; left: -25px; top: 20px; width: 24px; border-top: 2px solid #3a3a3a; }
-      .branch.unvisited { border: 1px dashed #ffd166; }
-      .branch.unvisited::before { border-top: 2px dashed #ffd166; }
-      .head { display: block; width: 100%; padding: 9px 12px; border: 0; border-radius: 8px; background: none; color: inherit; text-align: left; }
-      .head:hover { background: #292929; }
-      .state { display: block; color: #a3a3a3; font-size: 12px; font-weight: 600; }
-      .unvisited .state { color: #ffd166; }
-      .head[aria-expanded="true"] .peek { display: none; }
-      .full { padding: 0 12px 12px; white-space: pre-wrap; }
-      .go { display: block; width: calc(100% - 24px); margin: 0 12px 12px; padding: 9px 12px; border: 0; border-radius: 8px; background: #6a3dff; color: #fff; font-weight: 600; }
-      .visited .go { background: #3a3a3a; }
+      em { color: var(--dim); font-style: normal; }
+
+      /* 지도: 긴 이야기는 옆으로 밀어서 본다 */
+      #map { margin: 0 -16px; overflow: auto; scrollbar-width: thin; scrollbar-color: #4a4556 transparent; max-height: 48vh; background: #0d0c11; border: solid #26232e; border-width: 1px 0; }
+      .graph { position: relative; margin: 0 auto; }
+      .graph svg { display: block; }
+      .road { fill: none; stroke-width: 3; }
+      .road.here { stroke: var(--road); stroke-width: 4; }
+      .road.lead { stroke: var(--road); stroke-width: 4; }
+      .road.visited { stroke: var(--old); }
+      .road.unvisited { stroke: var(--new); stroke-dasharray: 5 5; }
+      .dot { position: absolute; width: 36px; height: 36px; margin: -18px 0 0 -18px; padding: 0; border: 0; border-radius: 50%; background: none; }
+      .dot::before { content: ""; position: absolute; inset: 8px; border: 3px solid var(--road); border-radius: 50%; background: var(--road); transition: inset 0.12s; }
+      .dot.now::before { inset: 6px; border-width: 6px; background: #fff; }
+      .dot.visited::before { border-color: var(--old); background: var(--old); }
+      .dot.unvisited::before { border-color: var(--new); background: #0d0c11; }
+      .dot.far::before { inset: 11px; }
+      .dot:hover::before, .dot[aria-pressed="true"]::before { inset: 5px; box-shadow: 0 0 0 3px #0d0c11, 0 0 0 5px #fff; }
+
+      #legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 10px 0 16px; color: var(--dim); font-size: 12px; }
+      #legend[hidden] { display: none; }
+      #legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 5px; border: 2px solid var(--road); border-radius: 50%; background: var(--road); }
+      #legend .visited::before { border-color: var(--old); background: var(--old); }
+      #legend .unvisited::before { border-color: var(--new); background: none; }
+
+      .card { padding: 14px; border-radius: 12px; background: #1f1d27; }
+      .pinned .card { box-shadow: 0 0 0 2px #fff; }
+      .state { color: #bcaaff; font-size: 12px; font-weight: 700; }
+      .visited .state { color: #7fb4ff; }
+      .unvisited .state { color: var(--new); }
+      .user { margin: 2px 0 10px; color: var(--dim); font-size: 13px; }
+      .full { max-height: 32vh; overflow-y: auto; white-space: pre-wrap; }
+      .go { display: block; width: 100%; margin-top: 14px; padding: 11px 12px; border: 0; border-radius: 8px; background: var(--new); color: #221a00; font-weight: 700; }
+      .visited .go { background: #2b5fa8; color: #fff; }
       .go:disabled { opacity: 0.45; cursor: default; }
-      .note { padding: 0 12px 12px; color: #a3a3a3; font-size: 12px; }
-      :focus-visible { outline: 2px solid #b9a6ff; outline-offset: 2px; }
+      .note { margin-top: 10px; color: var(--dim); font-size: 12px; }
+      @media (prefers-reduced-motion: reduce) { .dot::before { transition: none; } }
+      :focus-visible { outline: 2px solid #bcaaff; outline-offset: 2px; }
     </style>
   </head>
   <body>
     <h1>내 이야기 지도</h1>
     <p class="hint" id="hint"></p>
     <p id="status" role="status"></p>
-    <main><ol id="map"></ol></main>
+    <main>
+      <div id="map"></div>
+      <p id="legend" hidden><span>지금 이야기</span><span class="visited">가 본 길</span><span class="unvisited">안 가 본 길</span></p>
+      <div id="card"></div>
+    </main>
     <script src="panel.js"></script>
   </body>
 </html>
