@@ -80,7 +80,7 @@ export function renderCard(dot: Dot, actions: CardActions): HTMLElement {
   const visited = dot.branch.state === 'visited';
   if (!dot.spot.onPath) {
     card.append(
-      el('p', 'note', `${visited ? '다른 대화에서 지나온 답이에요.' : '다른 대화에서 고르지 않은 답이에요.'} 제타의 ☰ 메뉴 → 이어하기에서 그 대화를 열면 이어 갈 수 있어요.`),
+      el('p', 'note', '다른 대화에 있는 답이에요. 제타의 ☰ 메뉴 → 이어하기에서 그 대화를 열면 갈 수 있어요.'),
     );
     return card;
   }
@@ -88,7 +88,7 @@ export function renderCard(dot: Dot, actions: CardActions): HTMLElement {
   go.type = 'button';
   go.disabled = actions.busy;
   go.addEventListener('click', () => actions.onGo(dot));
-  card.append(go, el('p', 'note', '이 답 바로 뒤부터 새 대화방에서 이어져요. 지금 대화는 사라지지 않고 제타의 ☰ 메뉴 → 이어하기에 남아요.'));
+  card.append(go, el('p', 'note', '새 대화방이 열려요. 지금 대화는 그대로 남아요.'));
   return card;
 }
 
