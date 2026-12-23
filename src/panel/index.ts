@@ -126,7 +126,7 @@ async function goTo({ spot, branch }: Dot): Promise<void> {
   busy = false;
   if (result?.ok) {
     hovered = pinned = null;
-    status('새로운 길에 들어왔어요. 여기서부터 이야기가 달라져요. 하던 대화는 제타의 "이어하기"에 보관됐어요.');
+    status('새로운 길에 들어왔어요. 하던 대화는 제타의 ☰ 메뉴 → 이어하기에 있어요.');
   } else status(REASONS[result?.reason ?? ''] ?? `중간에 멈췄어요. 새 방이 생겼는지 확인해 주세요.`, true);
   await render();
 }
