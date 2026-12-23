@@ -6,7 +6,7 @@
     <style>
       :root { color-scheme: dark; --bg: #131217; --text: #f4f2f8; --dim: #a19cad; --old: #3d8bff; --road: #7c5cff; --new: #ffd166; }
       *, ::before, ::after { box-sizing: border-box; }
-      body { margin: 0; padding: 20px 16px 32px; background: var(--bg); color: var(--text); font: 14px/1.55 system-ui, "Malgun Gothic", sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
+      body { max-width: 640px; margin: 0 auto; padding: 20px 16px 32px; background: var(--bg); color: var(--text); font: 14px/1.55 system-ui, "Malgun Gothic", sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
       h1 { margin: 0; font-size: 18px; line-height: 1.4; }
       .hint { margin: 2px 0 20px; color: var(--dim); }
       #status { margin: 0 0 20px; padding: 10px 12px; border-radius: 8px; background: #2a2440; }
@@ -26,6 +26,9 @@
       .road.visited { stroke: var(--old); }
       .road.unvisited { stroke: var(--new); stroke-dasharray: 5 5; }
       .dot { position: absolute; width: 36px; height: 36px; margin: -18px 0 0 -18px; padding: 0; border: 0; border-radius: 50%; background: none; }
+      .line { position: absolute; top: 36px; left: 50%; width: 104px; transform: translateX(-50%); overflow: hidden; color: var(--dim); font-size: 12px; line-height: 16px; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+      .unvisited .line { color: var(--new); }
+      .dot:hover .line, .dot[aria-pressed="true"] .line { color: var(--text); }
       .dot::before { content: ""; position: absolute; inset: 8px; border: 3px solid var(--road); border-radius: 50%; background: var(--road); transition: inset 0.12s; }
       .dot.now::before { inset: 6px; border-width: 6px; background: #fff; }
       .dot.visited::before { border-color: var(--old); background: var(--old); }
@@ -60,7 +63,7 @@
     <p id="status" role="status"></p>
     <main>
       <div id="map"></div>
-      <p id="legend" hidden><span>지금 이야기</span><span class="visited">가 본 길</span><span class="unvisited">안 가 본 길</span></p>
+      <p id="legend" hidden><span>지금 이야기</span><span id="legend-visited" class="visited">가 본 길</span><span id="legend-unvisited" class="unvisited">안 가 본 길</span></p>
       <div id="card"></div>
     </main>
     <script src="panel.js"></script>

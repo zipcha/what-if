@@ -28,6 +28,13 @@ it('답마다 점과 선을 하나씩 그리고, 올리거나 누른 점을 알�
   expect(actions.onPick).toHaveBeenCalledWith(dots[1].dataset.key);
 });
 
+it('갈라지는 자리의 점에만 캐릭터의 대사를 적는다', () => {
+  const room = see(root, '말3', ['*묘사*\n\n대사', '마']);
+  const graph = renderGraph(layoutMap(buildMap('r', [room])), { shown: null, onHover: vi.fn(), onPick: vi.fn() });
+  const lines = [...graph.querySelectorAll('.dot')].map((d) => d.querySelector('.line')?.textContent);
+  expect(lines).toEqual(['가', undefined, '대사', '마', '나', '<b>라</b>']);
+});
+
 it('안 가 본 길의 카드에서 그 답으로 가고, 새 방을 만드는 중에는 누를 수 없다', () => {
   const onGo = vi.fn();
   const raw = first.candidates[2].raw;

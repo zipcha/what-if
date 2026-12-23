@@ -58,14 +58,16 @@ async function render(): Promise<void> {
   const unvisited = countUnvisited(path);
 
   if (!roomId) $('hint').textContent = '제타 대화방을 열면 이야기의 지도가 그려져요.';
-  else if (unvisited > 0) $('hint').textContent = `안 가 본 길이 ${unvisited}개 있어요. 점에 마우스를 올려 보세요.`;
-  else if (path.some((s) => s.branches.length > 1)) $('hint').textContent = '여기까지의 길은 모두 가 봤어요.';
-  else $('hint').textContent = '아직 갈림길이 없어요. 답을 재생성하면 길이 갈라져요.';
+  else if (unvisited > 0) $('hint').textContent = `안 가 본 길이 ${unvisited}개 있어요. 노란 점을 눌러 그 길로 가 보세요.`;
+  else if (path.some((s) => s.branches.length > 1)) $('hint').textContent = '여기까지의 길은 모두 가 봤어요. 제타에서 답을 재생성하면 새 길이 생겨요.';
+  else $('hint').textContent = '아직 갈림길이 없어요. 제타에서 답을 재생성하면 길이 갈라져요.';
 
   dots = layoutMap(map);
   if (roomId !== shownRoom) hovered = pinned = null;
   const focused = (document.activeElement as HTMLElement | null)?.dataset.key;
   $('legend').hidden = dots.length === 0;
+  // 지도에 없는 길은 범례에서도 뺀다
+  for (const state of ['visited', 'unvisited']) $(`legend-${state}`).hidden = !dots.some((d) => d.branch.state === state);
   $('map').replaceChildren(renderGraph(dots, { shown: shownDot()?.key ?? null, onHover: hover, onPick: pick }));
   if (focused) dotElement(focused)?.focus({ preventScroll: true });
   showCard();
@@ -73,6 +75,16 @@ async function render(): Promise<void> {
     shownRoom = roomId;
     document.querySelector('.dot.now')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
+  if (unvisited > 0 && !unvisitedInView()) $('hint').textContent = `안 가 본 길이 ${unvisited}개 있어요. 지도를 옆으로 밀면 노란 점이 보여요.`;
+}
+
+/** 긴 이야기에서는 노란 점이 지도 밖에 있을 수 있다 */
+function unvisitedInView(): boolean {
+  const view = $('map').getBoundingClientRect();
+  return [...document.querySelectorAll('.dot.unvisited')].some((e) => {
+    const { left, right } = e.getBoundingClientRect();
+    return left >= view.left && right <= view.right;
+  });
 }
 
 const dotElement = (key: string) =>
