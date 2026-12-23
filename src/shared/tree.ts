@@ -1,5 +1,6 @@
 // 저장된 방들을 이어서 "내 이야기 지도" 하나로 만드는 순수 함수들.
 // 방 하나는 한 줄기 길이고, 갈라진 방들은 갈라진 자리까지 같은 길을 가진다.
+import { livePath } from './room';
 import type { Candidate, Room, Turn } from './types';
 
 /** here = 지금 방이 지나온 길, visited = 다른 방에서 가 본 길, unvisited = 안 가 본 길 */
@@ -9,26 +10,11 @@ export type BranchState = 'here' | 'visited' | 'unvisited';
 export type Branch = { candidate: Candidate; state: BranchState; next: Spot[] };
 
 /** 답이 달린 자리 하나 */
-export type Spot = Pick<Turn, 'id' | 'index' | 'userText'> & {
+export type Spot = Pick<Turn, 'id' | 'userText' | 'before'> & {
   /** 지금 방에 있는 자리인가. 여기에서만 바로 갈라져 나갈 수 있다 (spike 3-10) */
   onPath: boolean;
   branches: Branch[];
 };
-
-const firstSeen = (t: Turn) => Math.min(...t.candidates.map((c) => c.createdAt));
-const lastSeen = (t: Turn) => Math.max(...t.candidates.map((c) => c.createdAt));
-
-/**
- * 지금도 이어져 있는 턴만 남긴다. 제타에서 뒤 대화를 지우고 다시 쓰면 지워진 턴이 저장소에 남는다.
- * 앞자리에 더 늦게 생긴 답이 있으면 그 뒤는 지워진 것이다 (새 답은 마지막 자리에만 생긴다).
- */
-export function livePath(room: Room): Turn[] {
-  const rewound = (t: Turn) =>
-    room.turns.some(
-      (u) => (u.index < t.index && lastSeen(u) > firstSeen(t)) || (u.index === t.index && lastSeen(u) > lastSeen(t)),
-    );
-  return room.turns.filter((t) => !rewound(t)).sort((a, b) => a.index - b.index);
-}
 
 /** 갈라지기 전의 맨 처음 방. 부모 기록이 없으면 거기서 멈춘다 */
 function rootOf(room: Room, rooms: Map<string, Room>): string {
@@ -45,7 +31,7 @@ function rootOf(room: Room, rooms: Map<string, Room>): string {
 
 /**
  * 지금 방과 뿌리가 같은 방들을 겹쳐 지도를 만든다.
- * 자리 이름만으로 합치지 않고 처음부터 길을 따라가며 겹친다. 다른 길 위에 우연히 같은 이름의 자리가 있어도 섞이지 않는다.
+ * 처음부터 길을 따라가며 겹친다. 같은 답 뒤에서 같은 말을 했으면 같은 자리고, 앞에서 고른 답이 다르면 다른 자리다.
  */
 export function buildMap(currentId: string, allRooms: Room[]): Spot[] {
   const rooms = new Map(allRooms.map((r) => [r.id, r]));
@@ -59,9 +45,9 @@ export function buildMap(currentId: string, allRooms: Room[]): Spot[] {
     const here = room === current;
     let level = start;
     for (const turn of livePath(room)) {
-      let spot = level.find((s) => s.id === turn.id);
+      let spot = level.find((s) => s.id === turn.id || s.userText === turn.userText);
       if (!spot) {
-        spot = { id: turn.id, index: turn.index, userText: turn.userText, onPath: here, branches: [] };
+        spot = { id: turn.id, userText: turn.userText, before: turn.before, onPath: here, branches: [] };
         level.push(spot);
       }
       for (const candidate of turn.candidates) {

@@ -24,11 +24,11 @@ async function send(msg: ToBackground): Promise<unknown> {
 function run(msg: ToFrame): Promise<Result> {
   switch (msg.type) {
     case 'zbm:frame:open-fork':
-      return openFork(document, msg.index, msg.turnId);
+      return openFork(document, msg);
     case 'zbm:frame:replace':
-      return replaceLast(document, msg.index, msg.raw);
+      return replaceLast(document, msg.from, msg.raw);
     case 'zbm:frame:verify':
-      return verifyLast(document, msg.index, msg.raw, 4000);
+      return verifyLast(document, msg.raw, 4000);
   }
 }
 

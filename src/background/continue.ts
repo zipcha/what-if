@@ -34,11 +34,18 @@ async function run({ tabId, roomId, turnId, candidateId }: Continue): Promise<Re
   const parent = await getRoom(roomId);
   const turn = parent.turns.find((t) => t.id === turnId);
   // 지도에는 갈라진 다른 방에서만 나온 답도 보인다. 이 방에 없으면 다른 방에서 찾는다
-  const candidate = turn?.candidates.find((c) => c.id === candidateId) ?? (await findCandidate(turnId, candidateId));
-  if (!turn || !candidate) return fail('turn-not-found');
+  const candidate = turn?.candidates.find((c) => c.id === candidateId) ?? (await findCandidate(candidateId));
+  const chosen = turn?.candidates.find((c) => c.id === turn.selected);
+  if (!turn || !candidate || !chosen) return fail('turn-not-found');
   if ((await currentRoom(tabId)) !== roomId) return fail('room-changed');
 
-  const opened = await ask(tabId, { type: 'zbm:frame:open-fork', roomId, turnId, index: turn.index });
+  const opened = await ask(tabId, {
+    type: 'zbm:frame:open-fork',
+    roomId,
+    userText: turn.userText,
+    before: turn.before,
+    raw: chosen.raw,
+  });
   if (!opened) return fail('not-connected');
   if (!opened.ok) return opened;
 
@@ -55,8 +62,8 @@ async function run({ tabId, roomId, turnId, candidateId }: Continue): Promise<Re
   // 교체가 실패해도 새 방은 이미 생겼다. 원래 방의 답들부터 물려준다
   await updateRoom(newRoom, (room) => inherit(room, parent, { roomId, turnId, candidateId }));
 
-  const target = { roomId: newRoom, index: turn.index, raw: candidate.raw };
-  const replaced = await waitFor(() => ask(tabId, { type: 'zbm:frame:replace', ...target }), 20_000, 300);
+  const target = { roomId: newRoom, raw: candidate.raw };
+  const replaced = await waitFor(() => ask(tabId, { type: 'zbm:frame:replace', from: chosen.raw, ...target }), 20_000, 300);
   if (!replaced) return fail('new-room-not-ready');
   if (!replaced.ok) return replaced;
 

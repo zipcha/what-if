@@ -1,24 +1,43 @@
 // 제타 화면을 대신 눌러 주는 동작들
-import type { Result } from '../shared/protocol';
+import type { OpenFork, Result } from '../shared/protocol';
+import { textKey } from '../shared/room';
 import { sleep, waitFor } from '../shared/wait';
 import { SEL, SETTLE_MS, TEXT } from '../shared/zeta-map';
-import { activeSlideOf, indexOf, rowsOf, toRaw, turnIdOf } from './read';
+import { activeSlideOf, contextOf, rawOf, rowsOf, toRaw } from './read';
 
 const fail = (reason: string): Result => ({ ok: false, reason });
 
-/** 앞 턴은 화면 밖이라 DOM에 없을 수 있다. 나올 때까지 그쪽으로 스크롤한다 */
-export async function findRow(doc: Document, index: number): Promise<HTMLElement | null> {
+type Spot = Pick<OpenFork, 'userText' | 'before' | 'raw'>;
+
+/** 고른 답, 내 메시지, 그 앞의 글이 모두 맞는 행. 칸 번호는 바뀔 수 있어서 글로 찾는다 */
+function matchRow(doc: Document, spot: Spot): HTMLElement | undefined {
+  const rows = rowsOf(doc);
+  const answer = textKey(spot.raw);
+  return rows.findLast((row) => {
+    if (row.querySelector(SEL.userBubble) || textKey(rawOf(row)) !== answer) return false;
+    // 0.2.0에서 옮긴 자리는 앞의 글을 모르고 내 메시지도 틀릴 수 있다. 답의 글만 본다
+    if (!spot.before) return true;
+    const { userText, before } = contextOf(doc, row, rows);
+    return userText === spot.userText && (!before || before === spot.before);
+  });
+}
+
+/** 앞 턴은 화면 밖이라 DOM에 없을 수 있다. 맨 아래에서 위로 올라가며 찾는다 */
+export async function findRow(doc: Document, spot: Spot): Promise<HTMLElement | null> {
+  const visible = matchRow(doc, spot);
+  if (visible) return visible;
+  const log = doc.querySelector<HTMLElement>(SEL.log);
+  if (!log) return null;
+  log.scrollTop = 0; // 목록이 뒤집혀 있어서 0이 맨 아래고 위로 갈수록 음수다 (spike 3-9)
+  await sleep(120);
+
   let stuck = 0;
   // 위로 끝까지 가면 이전 대화를 더 불러올 수 있어서, 안 움직여도 몇 번 더 기다린다
   while (stuck < 15) {
-    const rows = rowsOf(doc);
-    const found = rows.find((r) => indexOf(r) === index);
+    const found = matchRow(doc, spot);
     if (found) return found;
-    const log = doc.querySelector<HTMLElement>(SEL.log);
-    if (!log) return null;
-    const up = rows.length === 0 || index < indexOf(rows[0]);
     const before = log.scrollTop;
-    log.scrollTop = before + (up ? -1 : 1) * Math.max(log.clientHeight * 0.8, 100);
+    log.scrollTop = before - Math.max(log.clientHeight * 0.8, 100);
     await sleep(120);
     stuck = log.scrollTop === before ? stuck + 1 : 0;
   }
@@ -26,14 +45,15 @@ export async function findRow(doc: Document, index: number): Promise<HTMLElement
 }
 
 /** 그 응답의 우클릭 메뉴에서 "여기서부터 새로하기"를 누른다. 확인 창은 최상위 프레임이 맡는다 */
-export async function openFork(doc: Document, index: number, turnId: string): Promise<Result> {
-  if (!(await findRow(doc, index))) return fail('turn-not-found');
-  (await findRow(doc, index))?.scrollIntoView({ block: 'center' });
+export async function openFork(doc: Document, spot: Spot): Promise<Result> {
+  const found = await findRow(doc, spot);
+  if (!found) return fail('turn-not-found');
+  const key = found.dataset.key;
+  found.scrollIntoView({ block: 'center' });
   await sleep(200);
   // 스크롤하면서 행이 다시 그려졌을 수 있어서 새로 찾는다
-  const row = await findRow(doc, index);
-  // 되감기로 그 자리가 다른 대화로 바뀌었으면 멈춘다
-  if (!row || turnIdOf(row, rowsOf(doc)) !== turnId) return fail('turn-changed');
+  const row = rowsOf(doc).find((r) => r.dataset.key === key);
+  if (!row || textKey(rawOf(row)) !== textKey(spot.raw)) return fail('turn-not-found');
 
   const trigger = row.querySelector(SEL.menuTrigger);
   if (!trigger) return fail('menu-not-found');
@@ -60,16 +80,19 @@ export async function openFork(doc: Document, index: number, turnId: string): Pr
 /** 줄바꿈이나 띄어쓰기 개수 차이는 같은 글로 본다 */
 const squash = (s: string) => s.replace(/\s+/g, ' ').trim();
 
-/** index가 마지막 응답이고 다 완성됐으면 그 행과 보이는 후보 */
-function lastAnswer(doc: Document, index: number) {
+/** 마지막 응답이 다 완성됐으면 그 행과 보이는 후보 */
+function lastAnswer(doc: Document) {
   const row = rowsOf(doc).at(-1);
-  const slide = row && indexOf(row) === index ? activeSlideOf(row) : null;
+  const slide = row ? activeSlideOf(row) : null;
   return row && slide ? { row, slide } : null;
 }
 
-/** 새 방의 마지막 응답을 raw로 바꿔 저장한다 */
-export async function replaceLast(doc: Document, index: number, raw: string): Promise<Result> {
-  const answer = await waitFor(() => lastAnswer(doc, index), 15_000);
+/** 새 방의 마지막 응답을 raw로 바꿔 저장한다. 갈라진 자리의 답(from)이 맞을 때만 건드린다 */
+export async function replaceLast(doc: Document, from: string, raw: string): Promise<Result> {
+  const answer = await waitFor(() => {
+    const last = lastAnswer(doc);
+    return last && [textKey(from), textKey(raw)].includes(textKey(toRaw(last.slide))) ? last : null;
+  }, 15_000);
   if (!answer) return fail('new-room-not-ready');
 
   const current = toRaw(answer.slide);
@@ -102,9 +125,9 @@ export async function replaceLast(doc: Document, index: number, raw: string): Pr
 }
 
 /** 마지막 응답이 정말 raw로 바뀌었는지 본다 */
-export async function verifyLast(doc: Document, index: number, raw: string, timeoutMs: number): Promise<Result> {
+export async function verifyLast(doc: Document, raw: string, timeoutMs: number): Promise<Result> {
   const same = await waitFor(() => {
-    const answer = lastAnswer(doc, index);
+    const answer = lastAnswer(doc);
     return answer !== null && squash(toRaw(answer.slide)) === squash(raw);
   }, timeoutMs);
   return same ? { ok: true } : fail('not-applied');
