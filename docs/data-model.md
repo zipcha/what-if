@@ -1,6 +1,6 @@
 # 데이터와 메시지
 
-- 기준 버전: 0.3.2, 저장 형식 3
+- 기준 버전: 0.3.3, 저장 형식 3
 - 코드: `src/shared/types.ts`, `src/shared/room.ts`, `src/shared/protocol.ts`
 
 ## 1. 저장하는 것

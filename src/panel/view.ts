@@ -2,14 +2,9 @@
 import { START, toPieces } from '../shared/room';
 import type { Dot } from './layout';
 
-const GAP_X = 48;
-/** 갈라지는 칸은 점 아래에 대사를 적을 만큼 넓게 둔다. panel.html의 .line 너비보다 커야 한다 */
-const FORK_X = 116;
-const GAP_Y = 64;
+const GAP_X = 56;
+const GAP_Y = 46;
 const PAD = 30;
-/** 맨 오른쪽과 맨 아래 점의 대사가 들어갈 자리 */
-const LINE_PAD = 60;
-const LINE_HEIGHT = 16;
 /** 갈라지는 선의 모서리 둥글기 */
 const ROUND = 14;
 
@@ -27,13 +22,10 @@ export function renderGraph(dots: Dot[], actions: DotActions): HTMLElement {
   const lanes = dots.map((d) => d.lane);
   const top = Math.min(...lanes);
   // 첫 점의 왼쪽에 한 칸을 비워 앞선 이야기에서 이어져 오는 선을 그린다
-  const forks = new Set(dots.filter(isFork).map((d) => d.col));
-  const xs = [PAD];
-  for (let col = 0; col <= Math.max(...dots.map((d) => d.col)); col++) xs.push(xs[col] + (forks.has(col) ? FORK_X : GAP_X));
-  const x = (col: number) => xs[col + 1];
+  const x = (col: number) => PAD + (col + 1) * GAP_X;
   const y = (lane: number) => PAD + (lane - top) * GAP_Y;
-  const width = xs[xs.length - 1] + LINE_PAD;
-  const height = y(Math.max(...lanes)) + PAD + LINE_HEIGHT;
+  const width = x(Math.max(...dots.map((d) => d.col))) + PAD;
+  const height = y(Math.max(...lanes)) + PAD;
   box.style.width = `${width}px`;
   box.style.height = `${height}px`;
 
@@ -54,7 +46,6 @@ export function renderGraph(dots: Dot[], actions: DotActions): HTMLElement {
     button.style.top = `${y(dot.lane)}px`;
     button.setAttribute('aria-label', `${labelOf(dot)}, ${lineOf(dot)}`);
     button.setAttribute('aria-pressed', String(dot.key === actions.shown));
-    if (isFork(dot)) button.append(el('span', 'line', lineOf(dot)));
     button.addEventListener('pointerenter', () => actions.onHover(dot.key));
     button.addEventListener('focus', () => actions.onHover(dot.key));
     button.addEventListener('click', () => actions.onPick(dot.key));
@@ -62,9 +53,6 @@ export function renderGraph(dots: Dot[], actions: DotActions): HTMLElement {
   }
   return box;
 }
-
-/** 다른 답과 견줄 점인가. 이런 점에만 대사를 적어 어떤 장면에서 갈라졌는지 알아보게 한다 */
-const isFork = (dot: Dot) => dot.spot.branches.length > 1 || dot.lane !== (dot.parent?.lane ?? 0);
 
 /** 같은 줄이면 곧은 선, 다른 줄이면 가운데에서 둥글게 꺾어 올라가거나 내려간다 */
 function road([x0, y0]: [number, number], [x1, y1]: [number, number]): string {
@@ -111,11 +99,8 @@ function labelOf(dot: Dot): string {
   return dot.depth > 0 ? `가 본 길 · ${dot.depth}턴 더 감` : '가 본 길';
 }
 
-/** 지도의 좁은 자리에 보이는 글자 수. 여기까지 같으면 같은 줄로 본다 */
-const SEEN = 8;
-
 /**
- * 점을 구분할 한 줄. 지도와 화면 읽기 프로그램에 쓴다.
+ * 화면 읽기 프로그램이 점을 구분할 한 줄.
  * 재생성한 답은 같은 대사로 시작하는 일이 많아서, 옆의 답에 없는 첫 대사를 고른다. 대사가 모두 같으면 묘사에서 찾는다.
  */
 function lineOf(dot: Dot): string {
@@ -123,9 +108,9 @@ function lineOf(dot: Dot): string {
     .flatMap((s) => s.branches)
     .filter((b) => b !== dot.branch)
     .flatMap((b) => [...linesOf(b.candidate.raw, false), ...linesOf(b.candidate.raw, true)]);
-  const taken = new Set(beside.map((line) => line.slice(0, SEEN)));
+  const taken = new Set(beside);
   const lines = [...linesOf(dot.branch.candidate.raw, false), ...linesOf(dot.branch.candidate.raw, true)];
-  return lines.find((line) => !taken.has(line.slice(0, SEEN))) ?? lines[0] ?? plain(dot.branch.candidate.raw);
+  return lines.find((line) => !taken.has(line)) ?? lines[0] ?? plain(dot.branch.candidate.raw);
 }
 
 /** 답의 대사(action=false)나 묘사(true)를 줄로 나눈다. 문장 부호뿐인 줄은 뺀다 */
