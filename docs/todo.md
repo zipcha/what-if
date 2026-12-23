@@ -9,7 +9,6 @@
 ```bash
 git clone https://github.com/zipcha/zeta-branch-map.git   # 이미 있으면 git pull
 cd zeta-branch-map
-git switch fix/long-room   # main에 합친 뒤라면 건너뛴다
 npm install
 npm run build
 ```
@@ -32,7 +31,7 @@ npm run build
 
 - [ ] [설명서 초안](write-up.md)의 `[채우기]` 채우기
 - [ ] 피그마로 옮겨 PDF 만들기
-- [ ] `fix/long-room`을 `main`에 합치기
+- [x] `fix/long-room`을 `main`에 합치기 (PR #1)
 - [ ] 저장소를 공개로 바꾸기. 바꾸기 전에 대화 내용이나 개인정보가 없는지 본다
 - [ ] 지원서 내기
 
