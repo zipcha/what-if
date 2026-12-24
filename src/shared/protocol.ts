@@ -1,7 +1,7 @@
 // 확장 안에서 주고받는 메시지. 응답이 필요한 것은 sendResponse로 돌려준다.
 import type { Observation } from './types';
 
-export type Result = { ok: true } | { ok: false; reason: string };
+export type Result = { ok: true } | { ok: false; reason: string; /** 왜 멈췄는지 더 자세히. 대화 내용은 넣지 않는다 */ detail?: string };
 
 /** frame → background */
 export type WhichRoom = { type: 'zbm:which-room' };

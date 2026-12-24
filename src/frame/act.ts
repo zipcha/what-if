@@ -5,7 +5,7 @@ import { sleep, waitFor } from '../shared/wait';
 import { SEL, SETTLE_MS, TEXT } from '../shared/zeta-map';
 import { activeSlideOf, contextOf, rawOf, rowsOf, toRaw } from './read';
 
-const fail = (reason: string): Result => ({ ok: false, reason });
+const fail = (reason: string, detail?: string): Result => ({ ok: false, reason, ...(detail ? { detail } : {}) });
 
 type Spot = Pick<OpenFork, 'userText' | 'before' | 'raw'>;
 
@@ -55,24 +55,68 @@ export async function openFork(doc: Document, spot: Spot): Promise<Result> {
   const row = rowsOf(doc).find((r) => r.dataset.key === key);
   if (!row || textKey(rawOf(row)) !== textKey(spot.raw)) return fail('turn-not-found');
 
-  const trigger = row.querySelector(SEL.menuTrigger);
-  if (!trigger) return fail('menu-not-found');
-  const box = trigger.getBoundingClientRect();
+  // 마지막 답에는 후보가 칸마다 들어 있고 보이는 칸은 하나뿐이다
+  const slide = row.querySelector(SEL.activeSlide);
+  const trigger = (slide ?? row).querySelector<HTMLElement>(SEL.menuTrigger);
+  if (!trigger) return fail('menu-not-opened', `말풍선 없음, 후보 칸 ${row.querySelectorAll(SEL.slide).length}`);
+  // 글이 있는 곳을 누른다. 말풍선 묶음의 왼쪽 위에는 프로필 버튼이 있어서, 거기서는 메시지 메뉴가 열리지 않는다
+  // (2026-12-24 실제 제타의 진단: 누른 곳이 button이었고 제타가 받지 않았다)
+  const body = trigger.querySelector<HTMLElement>(SEL.body) ?? trigger;
+  // 답이 화면보다 길면 행의 가운데를 맞춰도 첫 말풍선은 화면 밖이다
+  body.scrollIntoView({ block: 'center' });
+  await sleep(100);
+  if (!body.isConnected) return fail('menu-not-opened', '말풍선이 다시 그려짐');
+
+  const box = body.getBoundingClientRect();
+  const x = box.x + Math.min(20, box.width / 2);
+  const y = box.y + Math.min(10, box.height / 2);
+  // 진짜 우클릭은 그 자리의 가장 안쪽 요소에서 시작한다. 글 밖의 요소가 잡히면 글 자체에 보낸다
+  const hit = typeof doc.elementFromPoint === 'function' ? doc.elementFromPoint(x, y) : null;
+  const target = hit && body.contains(hit) ? hit : body;
   const view = doc.defaultView ?? window;
-  trigger.dispatchEvent(
-    new view.MouseEvent('contextmenu', {
-      bubbles: true,
-      cancelable: true,
-      button: 2,
-      clientX: box.x + 20,
-      clientY: Math.max(box.y + 10, 80),
-    }),
-  );
-  const item = await waitFor(
-    () => [...doc.querySelectorAll<HTMLElement>(SEL.menuButton)].find((b) => b.textContent?.trim() === TEXT.forkMenu),
-    3000,
-  );
-  if (!item) return fail('menu-not-found');
+  const at = { bubbles: true, cancelable: true, composed: true, button: 2, buttons: 2, clientX: x, clientY: y };
+
+  // 메뉴가 안 열리면 무엇이 일어났는지 알리려고, 우클릭 뒤에 새로 생긴 요소를 적어 둔다 (글은 적지 않는다)
+  const added: string[] = [];
+  const watcher = new view.MutationObserver((changes) => {
+    for (const node of changes.flatMap((c) => [...c.addedNodes])) {
+      if (node.nodeType !== 1 || added.length >= 4) continue;
+      const el = node as Element;
+      const role = el.getAttribute('role');
+      added.push(`${el.tagName.toLowerCase()}${role ? `[${role}]` : ''} 버튼 ${el.querySelectorAll('button').length}`);
+    }
+  });
+  watcher.observe(doc.documentElement, { subtree: true, childList: true });
+
+  const menu = () => [...doc.querySelectorAll<HTMLElement>(SEL.menuButton)];
+  const forkItem = () => menu().find((b) => b.textContent?.trim() === TEXT.forkMenu);
+
+  const handled = [!target.dispatchEvent(new view.MouseEvent('contextmenu', at))];
+  let item = await waitFor(forkItem, 1200);
+  if (!item && menu().length === 0) {
+    // 두 번째 시도: 마우스를 누르고 떼는 것부터 차례로 보낸다
+    const Pointer = view.PointerEvent ?? view.MouseEvent;
+    target.dispatchEvent(new Pointer('pointerdown', at));
+    target.dispatchEvent(new view.MouseEvent('mousedown', at));
+    handled.push(!target.dispatchEvent(new view.MouseEvent('contextmenu', at)));
+    target.dispatchEvent(new Pointer('pointerup', { ...at, buttons: 0 }));
+    target.dispatchEvent(new view.MouseEvent('mouseup', { ...at, buttons: 0 }));
+    item = await waitFor(forkItem, 2000);
+  }
+  watcher.disconnect();
+  if (!item) {
+    const names = menu().slice(0, 8).map((b) => b.textContent?.trim().slice(0, 12));
+    const detail = [
+      `후보 칸 ${slide ? '있음' : '없음'}`,
+      `누른 곳 ${target.tagName.toLowerCase()} ${Math.round(x)},${Math.round(y)} / 화면 ${view.innerWidth}x${view.innerHeight}`,
+      `그 자리에 있던 것 ${hit ? `${hit.tagName.toLowerCase()}${body.contains(hit) ? '(글 안)' : '(글 밖)'}` : '모름'}`,
+      `글 ${Math.round(box.width)}x${Math.round(box.height)}, 묶음 안 버튼 ${trigger.querySelectorAll('button').length}`,
+      `제타가 받음 ${handled.join(',')}`,
+      `새로 생긴 것 ${added.join('; ') || '없음'}`,
+      `메뉴 버튼 ${names.join('|') || '없음'}`,
+    ].join(' · ');
+    return fail(menu().length > 0 ? 'fork-item-not-found' : 'menu-not-opened', detail);
+  }
   item.click();
   return { ok: true };
 }
