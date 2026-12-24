@@ -88,3 +88,15 @@ npm run typecheck
 | [검증 보고서](docs/test-report.md) | 확인한 것과 아직인 것 |
 
 왜 이렇게 만들었는지는 [결정 기록](docs/decisions.md)에, 실험의 원본은 [스파이크 기록](docs/spike.md)에 있습니다.
+
+## AI와 함께 만든 방법: zstack
+
+구현은 AI(Claude Code)와 함께 했습니다. zstack은 AI가 쓴 코드를 제가 이해하고 설명할 수 있게 하려고 정한 작업 순서입니다.
+
+| 순서 | 하는 일 | 기록 |
+|---|---|---|
+| 1. 스파이크 | 만들기 전에 실제 제타에서 되는지 확인하고, 안 되면 접을 기준을 정합니다 | [스파이크 기록](docs/spike.md), [PoC](docs/poc.md) |
+| 2. 구현 | AI가 코드와 테스트를 씁니다 | `src/` |
+| 3. 검증 | 자동 테스트를 돌리고 실제 제타에서 써 봅니다 | [검증 보고서](docs/test-report.md) |
+| 4. 결정 기록 | 고른 것, 버린 대안, 틀렸던 판단을 남깁니다 | [결정 기록](docs/decisions.md) |
+| 5. 이해 확인 | 코드에 대한 질문에 제 말로 답하고 직접 고쳐 봅니다 (진행 중) | [zstack 01](docs/zstack/01-map.md) |
