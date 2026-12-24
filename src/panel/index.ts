@@ -16,7 +16,8 @@ const REASONS: Record<string, string> = {
   'not-connected': `제타 화면과 연결되지 않았어요. ${RETRY}`,
   'room-changed': '그사이 다른 방으로 옮겨졌어요. 원래 방에서 다시 눌러 주세요.',
   'turn-not-found': '이 방에서 그 대화를 찾지 못해서 새 방을 만들지 않았어요.',
-  'menu-not-found': `제타의 "여기서부터 새로하기" 메뉴를 찾지 못했어요. ${RETRY}`,
+  'menu-not-opened': `제타의 메시지 메뉴가 열리지 않았어요. ${RETRY}`,
+  'fork-item-not-found': '제타의 메시지 메뉴에서 "여기서부터 새로하기"를 찾지 못했어요. 제타 화면이 한국어인지 확인해 주세요.',
   'confirm-not-found': '제타의 "새로하기" 확인 창을 찾지 못했어요. 창이 떠 있다면 "취소"를 눌러 주세요.',
   'fork-refused':
     '제타가 새로하기를 거절했어요. 이 방이 "이어하기"에 보관된 대화면 그럴 수 있어요. 제타 대화 목록에서 이 캐릭터를 다시 열고, ☰ 메뉴의 "이어하기"에서 이 대화를 고른 뒤 다시 눌러 주세요.',
@@ -127,7 +128,10 @@ async function goTo({ spot, branch }: Dot): Promise<void> {
   if (result?.ok) {
     hovered = pinned = null;
     status('새로운 길에 들어왔어요. 하던 대화는 제타의 ☰ 메뉴 → 이어하기에 있어요.');
-  } else status(REASONS[result?.reason ?? ''] ?? `중간에 멈췄어요. 새 방이 생겼는지 확인해 주세요.`, true);
+  } else {
+    const why = REASONS[result?.reason ?? ''] ?? '중간에 멈췄어요. 새 방이 생겼는지 확인해 주세요.';
+    status(result?.detail ? `${why}\n[진단] ${result.detail}` : why, true);
+  }
   await render();
 }
 

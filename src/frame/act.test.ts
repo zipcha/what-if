@@ -67,6 +67,57 @@ describe('openFork', () => {
     expect(clicked).toEqual(['여기서부터 새로하기']);
   });
 
+  // 2026-12-24 실제 제타: 마지막 답에서 갈라지려 하자 메뉴를 못 찾고 멈췄다.
+  // 마지막 답에는 후보가 여러 칸 있고, 보이는 칸은 하나뿐이다
+  it('마지막 답에서는 지금 보이는 후보의 말풍선을 누른다', async () => {
+    const B = bubble('인물A', '<p>대사2</p>');
+    mount(userRow(1, 'message-u1', '질문1'), lastAnswerRow(2, 'message-a1', [A, B], 1));
+    const targets: boolean[] = [];
+    document.querySelector('[data-index="2"]')!.addEventListener('contextmenu', (e) => {
+      const active = (e.target as Element).closest('.swiper-slide-active') !== null;
+      targets.push(active);
+      // 화면 밖에 있는 칸에서는 메뉴가 열리지 않는다고 본다
+      if (active) document.body.insertAdjacentHTML('beforeend', '<ul><button>여기서부터 새로하기</button></ul>');
+    });
+    expect(await openFork(document, { userText: '질문1', raw: '@인물A: 대사2' })).toEqual({ ok: true });
+    expect(targets).toEqual([true]);
+  });
+
+  // 2026-12-24 실제 제타의 진단: 누른 자리에 말풍선 묶음 안의 버튼이 있었고, 제타는 그 우클릭을 받지 않았다
+  it('말풍선 묶음 안의 버튼이 아니라 글을 누른다', async () => {
+    mount(
+      userRow(1, 'message-u1', '질문1'),
+      `<div data-index="2" data-key="message-a1"><section><div class="message-context-menu-trigger">
+        <button type="button" id="profile"></button><span class="caption1">인물A</span><div class="chat"><p>대사1</p></div>
+      </div></section></div>`,
+    );
+    const profile = document.querySelector('#profile')!;
+    document.elementFromPoint = () => profile; // jsdom은 자리를 계산하지 못한다. 실제로 잡혔던 것을 돌려준다
+    document.querySelector('[data-index="2"]')!.addEventListener('contextmenu', (e) => {
+      if ((e.target as Element).closest('button')) return;
+      document.body.insertAdjacentHTML('beforeend', '<ul><button>여기서부터 새로하기</button></ul>');
+    });
+    try {
+      expect(await openFork(document, { userText: '질문1', raw: RAW_A })).toEqual({ ok: true });
+    } finally {
+      Reflect.deleteProperty(document, 'elementFromPoint');
+    }
+  });
+
+  it('메뉴가 안 열린 것과, 열렸는데 새로하기가 없는 것을 구분해 알린다', async () => {
+    vi.useFakeTimers();
+    mount(...rows());
+    const closed = openFork(document, { userText: '질문1', raw: '@인물A: 대사1' });
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(await closed).toMatchObject({ ok: false, reason: 'menu-not-opened', detail: expect.stringContaining('제타가 받음 false,false') });
+
+    document.body.insertAdjacentHTML('beforeend', '<ul><button>복사</button></ul>');
+    const other = openFork(document, { userText: '질문1', raw: '@인물A: 대사1' });
+    await vi.advanceTimersByTimeAsync(5000);
+    vi.useRealTimers();
+    expect(await other).toMatchObject({ ok: false, reason: 'fork-item-not-found', detail: expect.stringContaining('메뉴 버튼 복사') });
+  });
+
   it('긴 방: 옛 메시지를 더 불러와 칸 번호가 바뀌어도 글로 찾는다', async () => {
     const picked = longRoom(40);
     const spot = { userText: '질문5', before: textKey('답4'), raw: '@인물A: 답5' };

@@ -13,7 +13,7 @@ export const SEL = {
   body: '.chat',
   paragraph: 'p',
   speaker: 'span.caption1',
-  /** 우클릭 메뉴가 붙는 말풍선 */
+  /** 우클릭 메뉴가 붙는 말풍선 묶음. 안에 버튼이 있을 수 있어서, 누를 때는 그 안의 글(body)을 누른다 */
   menuTrigger: '.message-context-menu-trigger',
   menuButton: 'ul button',
   edit: 'button[aria-label="Edit message"]',
